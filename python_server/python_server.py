@@ -1,41 +1,23 @@
 import asyncio
-import websockets
-import psutil
-import os
+import time
 
-# --- SOZLAMALAR ---
-PORT = 4000
-connected_clients = set()
+async def handle_request():
+    # Asinxron I/O kutish jarayoni (masalan, API ga so'rov)
+    await asyncio.sleep(0.001)
 
-async def echo(websocket):
-    # Mijoz ulandi
-    connected_clients.add(websocket)
-    try:
-        async for message in websocket:
-            # "Echo" - xabarni o'ziga qaytarish
-            await websocket.send(message)
-    except:
-        pass
-    finally:
-        # Mijoz uzildi
-        connected_clients.remove(websocket)
-
-async def monitor_resources():
-    process = psutil.Process(os.getpid())
-    print(f"--- Python Server (Port {PORT}) Ishga tushdi ---")
-    while True:
-        await asyncio.sleep(5)
-        # RAM sarfini MB da o'lchash
-        mem_mb = process.memory_info().rss / 1024 / 1024
-        print(f"[Python] Ulanishlar: {len(connected_clients)} | RAM: {mem_mb:.2f} MB")
-
-async def main():
-    async with websockets.serve(echo, "0.0.0.0", PORT):
-        await monitor_resources()
+async def run_experiment():
+    total_requests = 100000
+    start_time = time.time()
+    
+    # 100,000 ta so'rovni bitta event loop navbatiga tiqish
+    tasks = [handle_request() for _ in range(total_requests)]
+    await asyncio.gather(*tasks)
+    
+    end_time = time.time()
+    seconds = end_time - start_time
+    
+    throughput = total_requests / seconds
+    print(f"Python O'tkazuvchanligi: {throughput:.2f} so'rov/sekund (RPS)")
 
 if __name__ == "__main__":
-    try:
-        # Kutubxonalarni o'rnatish: pip install websockets psutil
-        asyncio.run(main())
-    except KeyboardInterrupt:
-        print("Server to'xtatildi.")
+    asyncio.run(run_experiment())
